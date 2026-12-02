@@ -2094,3 +2094,15 @@ record, in which case the question is the surface (the paste block or `closeout.
 **Decision:** Pointer ruling to health-app `#473` (merged at master `99f6c6f`). A chat-side session writes to the repo or tracker only behind an explicit operator approval given in-turn; one approval may cover a named group of actions, stated and never inferred; a pasted queue or brief authorises nothing by itself. This repo takes the new shared-block bullet (§ Merge disposition, last before "Number-at-merge is unaffected") verbatim. The slice from `## Shared loop rules` through `## END SHARED LOOP RULES` is byte-identical to health-app master `99f6c6f` (sha256 prefix `b7ea48200e4d9520`, checked before and after the copy). Nothing else in `CLAUDE.md` changes. The 1 Nov 2026 instance is recorded in health-app `FEEDBACK.md` §66; no row is mirrored here.
 
 **Reverse-by:** An operator ruling in a later health-app entry, re-propagated here by the shared-block copy; none expected.
+
+### #56 — The deep-sleep confidence module and both DEV panels are deleted (supersedes `#3` and `#4`)
+
+**Decision:** `src/deepSleepConfidence.js` is deleted, and so are the two DEV panels in `src/SyncScreen.js` that drove it: `DEV: VALIDATE DEEP-SLEEP GATE` (`validateNight`) and `DEV: RUN DEEP CONFIDENCE` (`runDeepConfidence`), with their state, handlers, progress and error lines, result panels, and `lastNightWindow()`. Two comments in `src/sleepBasis.js` that pointed at the module now stand alone; no logic change. `#3` (the flagger exists) and `#4` (held back from readiness / Banister pending a threshold review) are superseded: the review will not happen, and nothing is left to wire. ROADMAP `Q3` is struck. The module is recoverable from git history: last whole at `7695f5b:src/deepSleepConfidence.js` (blob `2ce9b52`). `src/contract/sleepStages.generated.js` stays; `gen:contract` still writes it, and it now has no runtime importer.
+
+**Rationale:** Operator ruling, chat, 2026-12-03: device deep sleep is not a readiness input (health-app `#173`). A confidence layer on an input the readiness model does not take has no consumer, and the DEV panels only existed to calibrate it for a wiring that will not happen.
+
+**Status:** active. Two-way door, ratified by the operator in the brief; self-merged on green.
+
+**How you know:** Before the delete, a whole-tree grep for every export (`collapseSleepSessions`, `validateNight`, `flagDeepSegments`, `runDeepConfidence`, the `STAGE` re-export) found `src/SyncScreen.js` as the only runtime importer. After it, the same grep over `src`, `scripts`, `App.js`, `Root.js` and `index.js` returns nothing. All seven `npm run test:*` sims pass. `npx expo export --platform android` bundles, and the bundle carries none of `DEV: RUN DEEP CONFIDENCE`, `VALIDATE DEEP-SLEEP GATE` or `Deep-Sleep Gate`, while `DEEP SYNC (30d)` and `Last background sync` (kept) are present, so the probe can tell the two builds apart.
+
+**Do not revisit unless:** a validated deep-sleep sensor enters the pipeline, or Samsung publishes a validated N3 algorithm (the health-app `#173` trigger).

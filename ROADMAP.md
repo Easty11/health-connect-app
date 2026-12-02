@@ -19,19 +19,12 @@ concern-split commits across PR #1 (deep-sleep) and `feat/hrv-capture` (HRV).
   (same patch-id). Re-verified 2026-07-02: `collapseSleepSessions()` collapses
   overlapping/duplicate `SleepSession` records to the longest per cluster
   (incl. transitive chains) with the non-duplicate path untouched.
-- **Q3 — wire `runDeepConfidence` into readiness / Banister.**
-  **BLOCKED** (blocker: the threshold review, DECISIONS_LOG #4 — tunables uncalibrated;
-  owner: Luke). Q2, which it waited on, is DONE.
-  *Companion-rooted — the "could this run backend-side?" question is settled (PR #42,
-  `src/SyncScreen.js`).* A DEV-only `SyncScreen` panel now runs `runDeepConfidence` for
-  last night and renders per-segment `flag`/`confidence` on-device — the instrument for
-  the #4 review. Deep-confidence flagging can only run companion-side: the backend
-  persists neither per-segment DEEP intervals nor per-sample HR (`health_connect_syncs`
-  is one aggregated row per (user, date); `health_connect_record_sources` is valueless
-  provenance; `_aggregate_day` discards segment/sample granularity before persist), so
-  any future backend-side deep-confidence would need a segment/sample-persistence schema
-  decision first. Inspection-only — #4's "held back" ruling is unchanged. No DECISIONS_LOG
-  number minted (GATE-FIRST instrumentation, no fork chosen — `sleepBasis` precedent).
+- ~~**Q3 — wire `runDeepConfidence` into readiness / Banister.**~~ **Struck, superseded by
+  `#56`** (operator ruling 2026-12-03; health-app `#173`: device deep sleep is not a
+  readiness input). The module and both DEV panels are deleted, so there is nothing to wire.
+  The finding the item carried (the backend persists no per-segment DEEP intervals or
+  per-sample HR, so deep-confidence could only run companion-side) is in GH#42 and readable
+  at `7695f5b:ROADMAP.md`.
 - **Q4 — Health Connect date-attribution root cause.**
   One-day mismatch between Health Connect and the scraper; suspected to misfile
   backfilled rows (DECISIONS_LOG #5). Highest-priority correctness fix. Root

@@ -13,18 +13,6 @@ import { runSync, hasBackgroundPermission } from './syncRunner';
 import { runEnableBackground } from './backgroundPermission';
 import { ensureBackgroundSyncRegistered, getLastBackgroundSync, getNeedsSignIn } from './backgroundSync';
 import { describeSyncAge } from './syncAge';
-import { validateNight, runDeepConfidence } from './deepSleepConfidence';
-
-// Last-night window: yesterday 18:00 → today 11:00 local. Wide enough to capture
-// a single overnight sleep session without spilling into the night before.
-function lastNightWindow() {
-  const end = new Date();
-  end.setHours(11, 0, 0, 0);
-  const start = new Date(end);
-  start.setDate(start.getDate() - 1);
-  start.setHours(18, 0, 0, 0);
-  return { startISO: start.toISOString(), endISO: end.toISOString() };
-}
 
 // ─── Theme ─────────────────────────────────────────────────────────────────
 
@@ -69,16 +57,6 @@ export default function SyncScreen({ token, username, onLogout }) {
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState(null); // { lastSynced: Date, count: number }
   const [syncError, setSyncError] = useState('');
-
-  // DEV: deep-sleep gate diagnostic (validateNight) — not wired to anything.
-  const [validating, setValidating] = useState(false);
-  const [gate, setGate] = useState(null); // validateNight() diag object
-  const [gateError, setGateError] = useState('');
-
-  // DEV: deep-confidence flagger (runDeepConfidence) — inspection-only, not wired.
-  const [confRunning, setConfRunning] = useState(false);
-  const [conf, setConf] = useState(null); // runDeepConfidence() result object
-  const [confError, setConfError] = useState('');
 
   // Background-sync status line (S5). `on` reflects the live background HC grant —
   // the same gate registration uses — and `lastBg` is the timestamp runSync writes
@@ -230,41 +208,6 @@ export default function SyncScreen({ token, username, onLogout }) {
     }
   }
 
-  // ── DEV: run the deep-sleep gate for last night and show the diagnostic ──
-  async function handleValidateNight() {
-    setValidating(true);
-    setGateError('');
-    setGate(null);
-    try {
-      const { startISO, endISO } = lastNightWindow();
-      const diag = await validateNight(startISO, endISO);
-      setGate(diag);
-    } catch (err) {
-      console.warn('validateNight error:', err);
-      setGateError(err.message || 'validateNight failed');
-    } finally {
-      setValidating(false);
-    }
-  }
-
-  // ── DEV: run the deep-confidence flagger for last night and show per-segment output ──
-  // Reuses the SAME lastNightWindow() as the gate, so both read the identical night.
-  async function handleRunConfidence() {
-    setConfRunning(true);
-    setConfError('');
-    setConf(null);
-    try {
-      const { startISO, endISO } = lastNightWindow();
-      const result = await runDeepConfidence(startISO, endISO);
-      setConf(result);
-    } catch (err) {
-      console.warn('runDeepConfidence error:', err);
-      setConfError(err.message || 'runDeepConfidence failed');
-    } finally {
-      setConfRunning(false);
-    }
-  }
-
   function handleLogout() {
     Alert.alert('Sign out', 'Sign out of Health & Performance?', [
       { text: 'Cancel', style: 'cancel' },
@@ -359,26 +302,6 @@ export default function SyncScreen({ token, username, onLogout }) {
         ) : null}
       </View>
 
-      {/* DEV: deep-sleep gate — runs validateNight() for last night */}
-      <View style={styles.btn}>
-        <Button
-          title="DEV: VALIDATE DEEP-SLEEP GATE"
-          color="#6b7280"
-          onPress={handleValidateNight}
-          disabled={validating}
-        />
-      </View>
-
-      {/* DEV: deep-confidence flagger — runs runDeepConfidence() for last night */}
-      <View style={styles.btn}>
-        <Button
-          title="DEV: RUN DEEP CONFIDENCE"
-          color="#6b7280"
-          onPress={handleRunConfidence}
-          disabled={confRunning}
-        />
-      </View>
-
       {/* Requesting permissions */}
       {granting ? (
         <View style={styles.progressBox}>
@@ -395,26 +318,8 @@ export default function SyncScreen({ token, username, onLogout }) {
         </View>
       ) : null}
 
-      {/* Gate in progress */}
-      {validating ? (
-        <View style={styles.progressBox}>
-          <ActivityIndicator />
-          <Text style={styles.progressText}>Reading last night...</Text>
-        </View>
-      ) : null}
-
-      {/* Confidence run in progress */}
-      {confRunning ? (
-        <View style={styles.progressBox}>
-          <ActivityIndicator />
-          <Text style={styles.progressText}>Running deep confidence...</Text>
-        </View>
-      ) : null}
-
       {/* Failure (fixed) */}
       {syncError ? <Text style={styles.error}>{syncError}</Text> : null}
-      {gateError ? <Text style={styles.error}>{gateError}</Text> : null}
-      {confError ? <Text style={styles.error}>{confError}</Text> : null}
 
       {/* Only the result card scrolls; the button above stays fixed. */}
       <ScrollView style={styles.cardScroll} contentContainerStyle={styles.cardScrollContent}>
@@ -430,60 +335,6 @@ export default function SyncScreen({ token, username, onLogout }) {
             <ResultRow t={t} label="Heart rate samples" value={String(syncResult.heartRate)} />
             <ResultRow t={t} label="Steps" value={`${syncResult.stepsTotal.toLocaleString()} (${syncResult.stepDays}d)`} />
             <ResultRow t={t} label="Workouts" value={String(syncResult.workouts)} />
-          </View>
-        ) : null}
-
-        {gate ? (
-          <View style={[styles.resultBox, { borderColor: t.border }]}>
-            <Text style={[styles.resultTitle, { color: t.text }]}>Deep-Sleep Gate</Text>
-            <ResultRow t={t} label="Sleep records" value={String(gate.sleepRecords)} />
-            <ResultRow t={t} label="Stage segments" value={String(gate.totalStageSegments)} />
-
-            <Text style={[styles.sectionHeader, { color: t.subtext }]}>
-              GATE 1 — STAGE INTEGERS
-            </Text>
-            <ResultRow t={t} label="distinctStageValues" value={`[${gate.distinctStageValues.join(', ')}]`} />
-            {Object.keys(gate.perStage).sort().map((k) => (
-              <ResultRow
-                key={k}
-                t={t}
-                label={`stage ${k}`}
-                value={`${gate.perStage[k].segments} seg · ${gate.perStage[k].totalMin}m · ${gate.perStage[k].slivers} sliver`}
-              />
-            ))}
-            <ResultRow t={t} label="if DEEP=5" value={`${gate.deepIfConst5.segments} seg · ${gate.deepIfConst5.totalMin}m`} />
-
-            <Text style={[styles.sectionHeader, { color: t.subtext }]}>
-              GATE 2 — SLIVER SURVIVAL
-            </Text>
-            <ResultRow t={t} label="deepSegmentCount (DEEP=5)" value={String(gate.deepSegmentCount)} />
-
-            <Text style={[styles.sectionHeader, { color: t.subtext }]}>
-              GATE 3 — HR DENSITY
-            </Text>
-            <ResultRow t={t} label="HR samples" value={String(gate.hrSampleCount)} />
-            <ResultRow t={t} label="hrMedianGapSec" value={gate.hrMedianGapSec == null ? '—' : `${gate.hrMedianGapSec}s`} />
-          </View>
-        ) : null}
-
-        {conf ? (
-          <View style={[styles.resultBox, { borderColor: t.border }]}>
-            <Text style={[styles.resultTitle, { color: t.text }]}>Deep Confidence</Text>
-            <ResultRow t={t} label="nadir" value={String(conf.nadir)} />
-            <ResultRow t={t} label="rawDeepMin" value={String(conf.rawDeepMin)} />
-            <ResultRow t={t} label="trustedDeepMin" value={String(conf.trustedDeepMin)} />
-
-            <Text style={[styles.sectionHeader, { color: t.subtext }]}>
-              SEGMENTS ({conf.segments.length})
-            </Text>
-            {conf.segments.map((s, i) => (
-              <ResultRow
-                key={i}
-                t={t}
-                label={`${s.startISO} · ${s.durMin}m`}
-                value={`hr ${s.hrMedian} · Δ${s.deltaFromNadir} · n${s.nSamples} · ${s.flag} · ${s.confidence}`}
-              />
-            ))}
           </View>
         ) : null}
       </ScrollView>

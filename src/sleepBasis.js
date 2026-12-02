@@ -7,8 +7,7 @@
  * `basis_window`), do we hold ENOUGH valid nights of sleep data to form a
  * basis — a baseline the analytics layer is allowed to build on?
  *
- * Pure and source-agnostic (mirrors flagDeepSegments in ./deepSleepConfidence):
- * no I/O, no device coupling. Each night carries a `source` tag that is passed
+ * Pure and source-agnostic: no I/O, no device coupling. Each night carries a `source` tag that is passed
  * through and NEVER branched on — the evaluator classifies on the physiological
  * values alone, so a Health Connect night and a scraper night are gated by the
  * same rule (architecture invariant: device agnosticism).
@@ -148,9 +147,8 @@ function classifyNight(observed) {
 }
 
 // De-dup observed nights by date. If a date appears more than once, keep the
-// record with the greatest total_sleep — same max-by-duration rule the backend
-// and collapseSleepSessions() use, so basis and deep-confidence agree on which
-// record represents a night.
+// record with the greatest total_sleep — the same max-by-duration rule the
+// backend uses, so basis and backend agree on which record represents a night.
 function indexByDate(observedNights) {
   const byDate = new Map();
   for (const n of observedNights ?? []) {

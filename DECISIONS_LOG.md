@@ -2106,3 +2106,11 @@ record, in which case the question is the surface (the paste block or `closeout.
 **How you know:** Before the delete, a whole-tree grep for every export (`collapseSleepSessions`, `validateNight`, `flagDeepSegments`, `runDeepConfidence`, the `STAGE` re-export) found `src/SyncScreen.js` as the only runtime importer. After it, the same grep over `src`, `scripts`, `App.js`, `Root.js` and `index.js` returns nothing. All seven `npm run test:*` sims pass. `npx expo export --platform android` bundles, and the bundle carries none of `DEV: RUN DEEP CONFIDENCE`, `VALIDATE DEEP-SLEEP GATE` or `Deep-Sleep Gate`, while `DEEP SYNC (30d)` and `Last background sync` (kept) are present, so the probe can tell the two builds apart.
 
 **Do not revisit unless:** a validated deep-sleep sensor enters the pipeline, or Samsung publishes a validated N3 algorithm (the health-app `#173` trigger).
+
+### #57 — A read-only Hume node dump ships as a second accessibility service in its own process (narrows `#39` to the Samsung scraper)
+
+**Tier:** ruling
+
+**Decision:** Pointer ruling to health-app `#657` (design 0017 U9, operator rulings R1 to R6, 2026-12-04). `HumeNodeDumpService` (`android/.../hume/`) is a read-only node-tree dump of the Hume app (`com.elink.fittrackhealth.pro`, unverified until the first dump), declared in process `:hume` and written to `files/hume_nodedump.txt`. `#39`'s strip ruling stands for `HRVAccessibilityService`; for the Hume app this is the "future on-device diagnostic" its Do-not-revisit clause names. The old `dumpTree` code (`b66d34b`) no longer fetches, so the dump is rewritten to `nodedump.txt`'s format. `MainApplication.onCreate` and `onConfigurationChanged` return early outside the main process.
+
+**Reverse-by:** Delete `hume/HumeNodeDumpService.kt`, its manifest service and `<queries>` entry, `res/xml/hume_dump_service_config.xml` and its string, and the `isMainProcess` guard. Nothing is stored off the device.

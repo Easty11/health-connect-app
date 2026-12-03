@@ -25,6 +25,8 @@
     </intent>
     <package android:name="com.google.android.apps.healthdata" />
     <package android:name="com.sec.android.app.shealth" />
+    <!-- Hume app (health-app design 0017 U9 R2): lets HumeNodeDumpService confirm the package is installed. -->
+    <package android:name="com.elink.fittrackhealth.pro" />
   </queries>
   <application android:name=".MainApplication" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="true" android:theme="@style/AppTheme" android:supportsRtl="true" android:enableOnBackInvokedCallback="false">
     <meta-data android:name="expo.modules.updates.ENABLED" android:value="false"/>
@@ -60,6 +62,21 @@
       <meta-data
           android:name="android.accessibilityservice"
           android:resource="@xml/accessibility_service_config"/>
+    </service>
+    <!-- Read-only Hume node dump (health-app design 0017 U9 R3, R6). Own process so a crash here
+         cannot take down HRVAccessibilityService, which shares the main process with React Native. -->
+    <service
+        android:name=".hume.HumeNodeDumpService"
+        android:process=":hume"
+        android:exported="true"
+        android:label="@string/hume_dump_service_description"
+        android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter>
+        <action android:name="android.accessibilityservice.AccessibilityService"/>
+      </intent-filter>
+      <meta-data
+          android:name="android.accessibilityservice"
+          android:resource="@xml/hume_dump_service_config"/>
     </service>
     <receiver
         android:name=".hrv.HRVUnlockReceiver"

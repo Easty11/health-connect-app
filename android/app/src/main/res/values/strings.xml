@@ -1,4 +1,5 @@
 <resources>
   <string name="app_name">Pocket EP Sync</string>
   <string name="hrv_service_description">Reads HRV data from Samsung Health screens</string>
+  <string name="hume_dump_service_description">Records the Hume app\'s screen layout (read-only, for field mapping)</string>
 </resources>

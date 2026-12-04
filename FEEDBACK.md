@@ -22,6 +22,11 @@ over time instead of the same papercut recurring silently.
 
 ---
 
+### 2026-12-04 — after an install-over the HRV service was enabled but not bound; "still ON" did not mean running  [env]
+**Friction:** After `npx expo run:android` installed build `bb07864` over the existing app (no uninstall), `adb shell dumpsys accessibility` listed `HRVAccessibilityService` under `Enabled services` but not under `Bound services`; only Microsoft Defender was bound, and `Crashed services` was empty. The Settings toggle read ON, which is all `#52` recorded ("the accessibility service is still ON after the install-over"), so that claim covered the toggle and not the binding. Toggling the HRV service off and on rebound it (both HRV and the new Hume dump service then appeared in the bound list). Surfaced while enabling the Hume dump (health-app design 0017 U9, `#57`).
+**Cost:** None this time: the Samsung scraper has no live device behind it (GH#85), so no capture was missed. With the ring back, an unbound service after any rebuild would miss every morning's HRV silently.
+**Fix:** After every install-over, check the binding, not the toggle: `adb shell dumpsys accessibility | Select-String -Pattern HRVAccessibilityService` must show the service inside `Bound services:{...}`. If it is enabled but not bound, toggle it off and on in Settings → Accessibility → Installed apps, then recheck. Whether every install-over unbinds it, or only some, is not measured (one observation).
+
 ### 2026-10-09 — a code comment asserted library behaviour nobody had read; it steered a wrong hypothesis  [code]
 **Friction:** `src/backgroundSync.js` said "`registerTaskAsync` overwrites the existing registration of the same name,
 so repeated calls are safe." Diagnosing a 40 h background-sync silence, that sentence read as "re-registering on every
